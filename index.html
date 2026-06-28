@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>SAFE CHAOS</title><style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#00ff66;font-family:monospace;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#start{position:fixed;inset:0;z-index:99;background:radial-gradient(circle,#111,#000);display:grid;place-items:center;text-align:center}
+button{font-size:30px;padding:25px 35px;border-radius:20px;background:#050505;color:#00ff66;border:3px solid #00ff66;box-shadow:0 0 35px #00ff66}
+#hud,#log,#warn{position:fixed;z-index:5;text-shadow:2px 0 red,-2px 0 blue}
+#hud{left:10px;top:10px;font-size:16px}
+#log{left:10px;bottom:10px;width:92vw;font-size:13px;color:#ddd}
+#warn{right:10px;top:10px;text-align:right;color:#ff3333;font-size:18px}
+.err{position:fixed;z-index:6;background:#111;color:white;border:2px solid #fff;padding:10px;box-shadow:0 0 25px red;font-size:14px}
+.scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 4px);mix-blend-mode:overlay;z-index:3}
+</style></head><body>
+<canvas id="c"></canvas><div class="scan"></div>
+<div id="hud"></div><div id="warn"></div><div id="log"></div>
+<div id="start"><div><button id="btn">START SAFE CHAOS</button><p>looks dangerous • does nothing harmful<br>tap once for sound/fullscreen</p></div></div>
+<script>
+const c=document.getElementById("c"),x=c.getContext("2d"),hud=document.getElementById("hud"),log=document.getElementById("log"),warn=document.getElementById("warn");
+let W,H,t=0,mode=0,shake=0,fake=0,logs=[];
+function size(){W=c.width=innerWidth;H=c.height=innerHeight}size();onresize=size;
+
+btn.onclick=()=>{
+start.remove();
+document.documentElement.requestFullscreen?.().catch(()=>{});
+audio();
+setInterval(()=>mode=Math.random()*18|0,650);
+setInterval(box,360);
+setInterval(fakeLog,280);
+setInterval(()=>shake=25,900);
+draw();
+};
+
+function audio(){
+let ac=new AudioContext(),sr=ac.sampleRate,n=0;
+let p=ac.createScriptProcessor(1024,0,1);
+let scale=[55,65.4,73.4,82.4,98,110,130.8,146.8,164.8,196];
+p.onaudioprocess=e=>{
+let o=e.outputBuffer.getChannelData(0);
+for(let i=0;i<o.length;i++,n++){
+let s=n/sr,step=Math.floor(s*6),bar=Math.floor(s/4);
+let base=scale[(step+bar*2)%scale.length];
+let env=Math.exp(-((s*6)%1)*5);
+let kick=Math.sin(2*Math.PI*(45+80*Math.exp(-((s*2)%1)*10))*s)*Math.exp(-((s*2)%1)*9);
+let bass=Math.sin(2*Math.PI*(base/2)*s)*0.35;
+let lead=Math.sin(2*Math.PI*(base*(1+(step%5)/8))*s)*env*0.22;
+let arp=Math.sign(Math.sin(2*Math.PI*base*(1+(step%4))*s))*0.11;
+let hat=(Math.random()*2-1)*Math.exp(-((s*12)%1)*20)*0.13;
+let byte=((((n>>4)*(n>>9|n>>7|bar))&255)/128-1)*0.12;
+o[i]=Math.tanh(kick*.7+bass+lead+arp+hat+byte)*0.42;
+}
+};
+p.connect(ac.destination);
+}
+
+function fakeLog(){
+let m=["Scanning sectors","Encrypting nothing","Injecting pixels","Spoofing danger","Rendering threat layer","Access denied","Fake payload armed","Browser sandbox active","No files touched","Simulating meltdown","Generating bytebeat","Corrupting canvas only"];
+logs.unshift("> "+m[Math.random()*m.length|0]+" ["+(Math.random()*99999|0)+"]");
+logs=logs.slice(0,8);
+log.innerHTML=logs.join("<br>");
+fake+=Math.random()*3;
+}
+
+function box(){
+let e=document.createElement("div");
+e.className="err";
+e.style.left=Math.random()*75+"vw";e.style.top=Math.random()*75+"vh";
+e.style.transform=`rotate(${Math.random()*18-9}deg)`;
+e.innerHTML=["CRITICAL WARNING","FAKE SYSTEM BREACH","VISUAL ONLY","NO DAMAGE","PIXEL INFECTION","SAFE SANDBOX","SCREEN TAKEOVER SIM","CHAOS.EXE"][Math.random()*8|0];
+document.body.appendChild(e);
+setTimeout(()=>e.remove(),500+Math.random()*1400);
+}
+
+function draw(){
+t++;
+x.save();
+if(shake>1){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.82}
+x.fillStyle="rgba(0,0,0,.15)";x.fillRect(-40,-40,W+80,H+80);
+
+for(let i=0;i<220;i++){
+let px=Math.random()*W,py=Math.random()*H,col=`hsl(${(t*7+i*29)%360},100%,55%)`;
+x.strokeStyle=x.fillStyle=col;x.lineWidth=1+Math.random()*5;x.font=(9+Math.random()*34)+"px monospace";
+if(mode==0)x.fillRect(px,py,Math.random()*280,Math.random()*8);
+if(mode==1){x.beginPath();x.arc(W/2+Math.sin(t/20+i)*i*2,H/2+Math.cos(t/25+i)*i*2,i%120,0,7);x.stroke()}
+if(mode==2)x.fillText(String.fromCharCode(33+Math.random()*90),px,py);
+if(mode==3){x.beginPath();x.moveTo(W/2,H/2);x.lineTo(px,py);x.stroke()}
+if(mode==4)x.fillRect(px+Math.sin(t/4)*70,py,14,Math.random()*210);
+if(mode==5)x.fillText(["BREACH","ERROR","LOCKED","CHAOS","SAFE","VOID","SCAN"][Math.random()*7|0],px,py);
+if(mode==6)x.strokeRect(px,py,Math.random()*260,Math.random()*160);
+if(mode==7)x.fillRect(0,py,W,Math.random()*15);
+if(mode==8){x.beginPath();x.arc(px,py,Math.random()*90,0,7);x.fill()}
+if(mode==9){x.beginPath();x.moveTo(px,0);x.lineTo(W-px,H);x.stroke()}
+if(mode==10)x.fillText("█▓▒░".repeat(10),px,py);
+if(mode==11){x.strokeRect(W/2-px/2,H/2-py/2,px,py)}
+if(mode==12){x.globalCompositeOperation="lighter";x.fillRect(px,py,80,80);x.globalCompositeOperation="source-over"}
+if(mode==13){x.beginPath();x.arc(W/2,H/2,i*2,0,(t+i)%6);x.stroke()}
+if(mode==14)x.fillRect(px,0,2,H);
+if(mode==15)x.fillText("0101011010110010",px,py);
+if(mode==16){x.strokeStyle="#f00";x.strokeRect(px,py,120,50);x.fillText("TARGET",px+8,py+30)}
+if(mode==17){x.fillStyle="rgba(255,0,0,.12)";x.fillRect(0,0,W,H)}
+}
+x.globalCompositeOperation="difference";
+x.fillStyle=`rgb(${t%255},${t*3%255},${t*9%255})`;
+x.fillRect(Math.sin(t/8)*40,Math.cos(t/10)*40,W,H);
+x.globalCompositeOperation="source-over";
+x.restore();
+
+hud.innerHTML="SAFE CHAOS VISUALIZER<br>MODE "+mode+"<br>BYTEBEAT: ACTIVE<br>FAKE CORRUPTION: "+(fake|0)+"%<br>FILES TOUCHED: 0";
+warn.innerHTML="⚠ SIMULATED THREAT ⚠<br>NOT A REAL VIRUS<br>BROWSER ONLY";
+requestAnimationFrame(draw);
+}
+</script></body></html>
